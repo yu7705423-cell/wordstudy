@@ -30,6 +30,8 @@ final class StudySession {
 
     /// 文章模式下，每个词在文章里出现的句子（键为小写单词）。
     let contextSentences: [String: [ArticleContent.Sentence]]
+    /// 文章模式下，文章给这个词指定的释义（键为小写单词）。
+    let contextSenses: [String: String]
 
     private(set) var reviewedCount = 0
     private(set) var newCount = 0
@@ -49,9 +51,11 @@ final class StudySession {
         return spellingOverride ?? StudyService.spellingEnabled(for: item, in: ctx)
     }
 
-    init(items: [SessionItem], context: ModelContext, contextSentences: [String: [ArticleContent.Sentence]] = [:]) {
+    init(items: [SessionItem], context: ModelContext,
+         contextSentences: [String: [ArticleContent.Sentence]] = [:], contextSenses: [String: String] = [:]) {
         queue = items
         self.contextSentences = contextSentences
+        self.contextSenses = contextSenses
         ctx = context
         scheduler = Scheduler(retention: Prefs.current.double(forKey: Prefs.retention))
         loadCurrent()

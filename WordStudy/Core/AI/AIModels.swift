@@ -61,8 +61,11 @@ final class ArticleRecord {
     var contentJSON: String
     var presetName: String
     var model: String
+    /// 生成时给每个词指定的释义，[单词: "n. 弹簧"] 的 JSON。旧记录没有这一项。
+    var sensesJSON: String = "{}"
 
-    init(dayKey: String, words: [String], content: ArticleContent, presetName: String, model: String) {
+    init(dayKey: String, words: [String], content: ArticleContent, presetName: String, model: String,
+         senses: [String: String] = [:]) {
         self.id = UUID()
         self.createdAt = .now
         self.dayKey = dayKey
@@ -72,6 +75,11 @@ final class ArticleRecord {
         self.contentJSON = (try? String(data: JSONEncoder().encode(content), encoding: .utf8)) ?? "{}"
         self.presetName = presetName
         self.model = model
+        self.sensesJSON = (try? String(data: JSONEncoder().encode(senses), encoding: .utf8)) ?? "{}"
+    }
+
+    var senses: [String: String] {
+        (try? JSONDecoder().decode([String: String].self, from: Data(sensesJSON.utf8))) ?? [:]
     }
 
     var words: [String] { wordsRaw.split(separator: "\n").map(String.init) }

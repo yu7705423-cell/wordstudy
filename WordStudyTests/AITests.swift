@@ -73,3 +73,39 @@ final class ArticleGeneratorTests: XCTestCase {
         XCTAssertEqual(ArticleGenerator.missing(["tired", "abandon"], in: c), ["abandon"])
     }
 }
+
+final class SensePickerTests: XCTestCase {
+    func testSplitPos() {
+        XCTAssertEqual(SensePicker.splitPos("vt. 放弃, 抛弃").0, "vt")
+        XCTAssertEqual(SensePicker.splitPos("vt. 放弃, 抛弃").1, "放弃, 抛弃")
+        XCTAssertEqual(SensePicker.splitPos("放弃").0, "")
+    }
+
+    func testSpringUncommonSkipsSpringSeason() throws {
+        let e = try XCTUnwrap(DictionaryStore.shared.entry("spring"))
+        let first = try XCTUnwrap(SensePicker.candidates(e).first)
+        XCTAssertTrue(first.meaning.contains("春"))
+        let u = SensePicker.uncommonCandidates(e).map(\.meaning)
+        XCTAssertFalse(u.isEmpty)
+        XCTAssertFalse(u.contains { $0.contains("春") }, "近义的「春季」「春天的」不算不常见释义：\(u)")
+        XCTAssertTrue(u.contains("弹簧") || u.contains("泉水"))
+        XCTAssertFalse(u.contains { $0.contains("人名") || $0.contains("[") })
+    }
+
+    func testPickCommonReturnsFirst() throws {
+        let e = try XCTUnwrap(DictionaryStore.shared.entry("bank"))
+        var rng = SystemRandomNumberGenerator()
+        XCTAssertEqual(SensePicker.pick(e, uncommon: false, using: &rng)?.meaning, "银行")
+        for _ in 0..<20 {
+            let m = SensePicker.pick(e, uncommon: true, using: &rng)?.meaning ?? ""
+            XCTAssertFalse(m.contains("银行"), m)
+        }
+    }
+
+    func testPromptCarriesSense() {
+        let m = ArticleGenerator.messages(words: ["spring", "tired"], senses: ["spring": "n. 弹簧"])
+        XCTAssertTrue(m[1].content.contains("- spring (n. 弹簧)"))
+        XCTAssertTrue(m[1].content.contains("- tired\n"), "没指定释义的词不带括号")
+        XCTAssertTrue(m[1].content.contains("exactly that sense"))
+    }
+}

@@ -15,6 +15,7 @@ enum Prefs {
     static let articleScope = "article.scope"         // 0 只用新词，1 新词与复习词
     static let articleBatch = "article.batch"         // 每篇文章最多放几个单词
     static let articleShowZh = "article.showZh"       // 文章里显示中文翻译
+    static let articleUncommon = "article.uncommon"   // 文章里随机用不常见的释义
 
     static let defaults: [String: Any] = [
         retention: 0.9,
@@ -30,6 +31,7 @@ enum Prefs {
         articleScope: 0,
         articleBatch: 20,
         articleShowZh: true,
+        articleUncommon: true,
     ]
 
     static func register() {

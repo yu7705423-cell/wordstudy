@@ -172,9 +172,15 @@ struct StudySessionView: View {
                 }
             }
             if let item = session.current, let lines = session.contextSentences[item.word.lowercased()], !lines.isEmpty {
-                Section("文章中的句子") {
+                Section {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, s in
                         PairRow(pair: DictEntry.Pair(en: s.en, zh: s.zh))
+                    }
+                } header: {
+                    Text("文章中的句子")
+                } footer: {
+                    if let sense = session.contextSenses[item.word.lowercased()] {
+                        Text("文章中的释义：\(sense)")
                     }
                 }
             }

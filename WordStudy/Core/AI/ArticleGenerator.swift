@@ -31,17 +31,27 @@ enum ArticleGenerator {
         return stride(from: 0, to: words.count, by: n).map { Array(words[$0..<min($0 + n, words.count)]) }
     }
 
-    static func messages(words: [String]) -> [ChatMessage] {
+    /// senses：每个词指定要用的释义（词性 + 中文），没有的词不限定。
+    static func messages(words: [String], senses: [String: String] = [:]) -> [ChatMessage] {
         let target = max(120, min(words.count * 18, 900))
         let system = """
         You write short reading passages for Chinese learners of English. \
         Reply with a single JSON object and nothing else: no Markdown, no code fences, no commentary.
         """
+        let list: String
+        let senseRule: String
+        if senses.isEmpty {
+            list = words.joined(separator: ", ")
+            senseRule = "Use the target words with their common meanings."
+        } else {
+            list = words.map { w in senses[w].map { "- \(w) (\($0))" } ?? "- \(w)" }.joined(separator: "\n")
+            senseRule = "Where a target word is followed by a part of speech and a Chinese gloss in parentheses, use the word in exactly that sense and part of speech, even if it is not the most common one. The Chinese translation of that sentence must reflect that sense."
+        }
         let user = """
         Target words (\(words.count)):
-        \(words.joined(separator: ", "))
+        \(list)
 
-        Write one coherent English passage (a short story, diary entry or article) of about \(target) words that uses every target word at least once. Inflected forms (plural, past tense, -ing) count. Keep the surrounding vocabulary simple so the target words carry the difficulty. Use the target words with their common meanings.
+        Write one coherent English passage (a short story, diary entry or article) of about \(target) words that uses every target word at least once. Inflected forms (plural, past tense, -ing) count. Keep the surrounding vocabulary simple so the target words carry the difficulty. \(senseRule)
 
         Give a natural Chinese translation for every English sentence.
 

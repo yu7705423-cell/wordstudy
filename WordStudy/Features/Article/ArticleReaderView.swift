@@ -113,8 +113,22 @@ struct ArticleReaderView: View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
             Text("本篇单词（\(record.words.count)）").font(.footnote).foregroundStyle(.secondary)
-            Text(WordLink.list(record.words))
-                .font(.subheadline)
+            let senses = record.senses
+            if senses.isEmpty {
+                Text(WordLink.list(record.words))
+                    .font(.subheadline)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(record.words, id: \.self) { w in
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(WordLink.list([w])).font(.subheadline.weight(.medium))
+                            if let s = senses[w] {
+                                Text(s).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
             if !missing.isEmpty {
                 Text("文章中未出现：\(missing.joined(separator: "、"))")
                     .font(.footnote)

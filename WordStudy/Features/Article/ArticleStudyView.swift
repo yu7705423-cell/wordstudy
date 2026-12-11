@@ -12,6 +12,7 @@ struct ArticleStudyView: View {
 
     @AppStorage(Prefs.articleScope) private var scope = 0
     @AppStorage(Prefs.articleBatch) private var batchSize = ArticleGenerator.defaultBatchSize
+    @AppStorage(Prefs.articleUncommon) private var uncommon = true
 
     @State private var path: [UUID] = []
     @State private var task: Task<Void, Never>?
@@ -102,6 +103,10 @@ struct ArticleStudyView: View {
                 Text("今日新词（\(newWords.count)）").tag(0)
                 Text("新词与复习词（\(allWords.count)）").tag(1)
             }
+            Picker("释义", selection: $uncommon) {
+                Text("随机不常见").tag(true)
+                Text("常见").tag(false)
+            }
             Stepper(value: $batchSize, in: 5...200, step: 5) {
                 LabeledContent("每篇最多", value: "\(batchSize) 个单词")
             }
@@ -129,7 +134,8 @@ struct ArticleStudyView: View {
             if pending.isEmpty {
                 Text(scopeWords.isEmpty ? "今日没有需要生成文章的单词。" : "所选单词均已有今日文章。")
             } else {
-                Text("待生成 \(pending.count) 个单词，共 \(plannedBatches.count) 篇，调用接口 \(plannedBatches.count) 次。失败时不会自动重试。")
+                Text("待生成 \(pending.count) 个单词，共 \(plannedBatches.count) 篇，调用接口 \(plannedBatches.count) 次。失败时不会自动重试。"
+                     + (uncommon ? "\n「随机不常见」：每个词从与最常用释义意思不同的释义中随机选一个，文章按该释义使用；只有一种意思的词用最常用释义。" : ""))
             }
         }
     }
@@ -153,6 +159,7 @@ struct ArticleStudyView: View {
         guard !batches.isEmpty else { return }
         let config = preset.config
         let presetName = preset.name
+        let useUncommon = uncommon
         errorText = nil
         progress = (0, batches.count)
         task = Task {
@@ -160,10 +167,11 @@ struct ArticleStudyView: View {
             for (i, words) in batches.enumerated() {
                 if Task.isCancelled { break }
                 do {
-                    let reply = try await LLMClient.chat(ArticleGenerator.messages(words: words), config: config)
+                    let senses = SensePicker.assign(words, uncommon: useUncommon)
+                    let reply = try await LLMClient.chat(ArticleGenerator.messages(words: words, senses: senses), config: config)
                     let content = try ArticleGenerator.parse(reply)
                     let r = ArticleRecord(dayKey: ArticleRecord.dayKey(), words: words, content: content,
-                                          presetName: presetName, model: config.model)
+                                          presetName: presetName, model: config.model, senses: senses)
                     ctx.insert(r)
                     try? ctx.save()
                     if firstId == nil { firstId = r.id }
@@ -183,14 +191,16 @@ struct ArticleStudyView: View {
 
     private func startStudy() {
         var context: [String: [ArticleContent.Sentence]] = [:]
+        var senses: [String: String] = [:]
         let words = allWords
         for r in todays {
+            for (w, s) in r.senses { senses[w.lowercased()] = s }
             guard let c = r.content else { continue }
             for (k, v) in ArticleGenerator.sentences(for: words, in: c) {
                 context[k, default: []].append(contentsOf: v)
             }
         }
-        session = StudySession(items: items, context: ctx, contextSentences: context)
+        session = StudySession(items: items, context: ctx, contextSentences: context, contextSenses: senses)
     }
 }
 
