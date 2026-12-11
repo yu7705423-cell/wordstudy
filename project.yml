@@ -50,6 +50,7 @@ targets:
           - audio
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: 用于扫描纸质文章与试卷，识别其中的文字。
+        NSSpeechRecognitionUsageDescription: 用于把导入的听力音频转写成文字原文。
         LSSupportsOpeningDocumentsInPlace: false
         CFBundleDocumentTypes:
           - CFBundleTypeName: PDF

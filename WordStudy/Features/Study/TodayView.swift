@@ -24,6 +24,15 @@ struct TodayView: View {
                 statsSection
             }
             .navigationTitle("今日")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink {
+                        BooksView()
+                    } label: {
+                        Label("词书与查词", systemImage: "books.vertical")
+                    }
+                }
+            }
             .onAppear(perform: refresh)
             .fullScreenCover(item: $session, onDismiss: refresh) { s in
                 StudySessionView(session: s)
@@ -66,7 +75,7 @@ struct TodayView: View {
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         } footer: {
             if plans.isEmpty {
-                Text("尚未选择词书。在「词书」中添加一本后，每天按计划安排新词。")
+                Text("尚未选择词书。点右上角的词书图标，添加一本后，每天按计划安排新词。")
             } else if mode == 1 {
                 Text("文章模式：先由 AI 把今日的单词写成一篇中英对照的文章，读完再背单词。生成文章需要调用 AI 接口。")
             }

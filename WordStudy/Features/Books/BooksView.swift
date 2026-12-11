@@ -4,52 +4,76 @@ import SwiftUI
 struct BooksView: View {
     @Query private var plans: [StudyPlan]
     private let books = DictionaryStore.shared.books()
+    @State private var query = ""
+    @State private var hits: [SearchHit] = []
 
-    struct Group: Identifiable {
+    struct BookGroup: Identifiable {
         let name: String
         let books: [BookInfo]
         var id: String { name }
     }
 
-    private var groups: [Group] {
+    private var groups: [BookGroup] {
         var order: [String] = []
         var map: [String: [BookInfo]] = [:]
         for b in books {
             if map[b.group] == nil { order.append(b.group) }
             map[b.group, default: []].append(b)
         }
-        return order.map { Group(name: $0, books: map[$0]!) }
+        return order.map { BookGroup(name: $0, books: map[$0]!) }
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if !DictionaryStore.shared.isAvailable {
-                    ContentUnavailableView("词典未打包", systemImage: "exclamationmark.triangle",
-                                           description: Text("App 中缺少词典文件，请重新安装。"))
+        List {
+                if !query.isEmpty {
+                    if hits.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                    }
+                    ForEach(hits) { r in
+                        NavigationLink(value: r.word) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(r.word)
+                                Text(r.meaning).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
+                    }
+                } else {
+                    bookList
                 }
-                ForEach(groups) { group in
-                    Section(group.name) {
-                        ForEach(group.books) { b in
-                            NavigationLink {
-                                BookDetailView(book: b)
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(b.name)
-                                        Text("\(b.count) 词").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    if plans.contains(where: { $0.bookId == b.id }) {
-                                        Text("学习中").font(.caption).foregroundStyle(.tint)
-                                    }
-                                }
+            }
+            .navigationTitle("词书")
+            .navigationDestination(for: String.self) { WordLookupPage(word: $0) }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "查词：单词或变形")
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .onChange(of: query) { _, q in hits = LookupView.search(q) }
+    }
+
+    @ViewBuilder
+    private var bookList: some View {
+        if !DictionaryStore.shared.isAvailable {
+            ContentUnavailableView("词典未打包", systemImage: "exclamationmark.triangle",
+                                   description: Text("App 中缺少词典文件，请重新安装。"))
+        }
+        ForEach(groups) { group in
+            Section(group.name) {
+                ForEach(group.books) { b in
+                    NavigationLink {
+                        BookDetailView(book: b)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(b.name)
+                                Text("\(b.count) 词").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if plans.contains(where: { $0.bookId == b.id }) {
+                                Text("学习中").font(.caption).foregroundStyle(.tint)
                             }
                         }
                     }
                 }
             }
-            .navigationTitle("词书")
         }
     }
 }

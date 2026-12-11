@@ -177,34 +177,3 @@ struct WordList: Identifiable {
     let words: [String]
 }
 
-/// 原文件：PDF 用 PDFView，图片直接显示。
-struct OriginalFileView: View {
-    let url: URL
-    let isPDF: Bool
-
-    var body: some View {
-        if isPDF {
-            PDFKitView(url: url)
-        } else if let img = UIImage(contentsOfFile: url.path) {
-            ScrollView([.horizontal, .vertical]) {
-                Image(uiImage: img).resizable().scaledToFit().frame(maxWidth: 1000)
-            }
-        } else {
-            ContentUnavailableView("原文件不存在", systemImage: "doc.questionmark")
-        }
-    }
-}
-
-struct PDFKitView: UIViewRepresentable {
-    let url: URL
-
-    func makeUIView(context: Context) -> PDFView {
-        let v = PDFView()
-        v.autoScales = true
-        v.displayMode = .singlePageContinuous
-        v.document = PDFDocument(url: url)
-        return v
-    }
-
-    func updateUIView(_ v: PDFView, context: Context) {}
-}

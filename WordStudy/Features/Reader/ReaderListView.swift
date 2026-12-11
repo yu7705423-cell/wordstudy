@@ -232,35 +232,3 @@ struct PasteTextView: View {
     }
 }
 
-/// 系统的文档扫描（自动裁边、拉正）。
-struct DocumentScannerView: UIViewControllerRepresentable {
-    let onFinish: ([UIImage]) -> Void
-    let onCancel: () -> Void
-
-    func makeUIViewController(context: Context) -> VNDocumentCameraViewController {
-        let vc = VNDocumentCameraViewController()
-        vc.delegate = context.coordinator
-        return vc
-    }
-
-    func updateUIViewController(_ vc: VNDocumentCameraViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
-        let parent: DocumentScannerView
-        init(_ p: DocumentScannerView) { parent = p }
-
-        func documentCameraViewController(_ c: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
-            parent.onFinish((0..<scan.pageCount).map { scan.imageOfPage(at: $0) })
-        }
-
-        func documentCameraViewControllerDidCancel(_ c: VNDocumentCameraViewController) {
-            parent.onCancel()
-        }
-
-        func documentCameraViewController(_ c: VNDocumentCameraViewController, didFailWithError error: Error) {
-            parent.onCancel()
-        }
-    }
-}

@@ -27,7 +27,7 @@ struct WordStudyApp: App {
 }
 
 struct RootView: View {
-    enum Tab: Hashable { case study, reader, books, lookup, me }
+    enum Tab: Hashable { case study, reader, listening, exam, me }
     @State private var tab: Tab = .study
     @State private var openFile: URL?
 
@@ -39,12 +39,12 @@ struct RootView: View {
             ReaderListView(openFile: $openFile)
                 .tabItem { Label("阅读", systemImage: "doc.text") }
                 .tag(Tab.reader)
-            BooksView()
-                .tabItem { Label("词书", systemImage: "books.vertical") }
-                .tag(Tab.books)
-            LookupView()
-                .tabItem { Label("查词", systemImage: "magnifyingglass") }
-                .tag(Tab.lookup)
+            ListeningView()
+                .tabItem { Label("听力", systemImage: "headphones") }
+                .tag(Tab.listening)
+            ExamListView()
+                .tabItem { Label("刷题", systemImage: "checklist") }
+                .tag(Tab.exam)
             MeView()
                 .tabItem { Label("我的", systemImage: "person.crop.circle") }
                 .tag(Tab.me)
