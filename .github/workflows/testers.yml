@@ -1,0 +1,30 @@
+name: 设置内部测试
+
+# 手动触发：建内部测试群组、把团队里的用户加为测试员、补出口合规。
+# 跑在 Linux 上，不占 macOS 的 10 倍时长。用的是 TestFlight 那几个 Secrets。
+on:
+  workflow_dispatch:
+
+jobs:
+  testers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装依赖
+        run: pip install --quiet "pyjwt[crypto]"
+      - name: 写入 API 密钥
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/key.p8"
+      - name: 设置
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+        run: ASC_KEY_P8="$RUNNER_TEMP/asc/key.p8" python3 scripts/asc_testers.py
+      - name: 清理密钥
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
