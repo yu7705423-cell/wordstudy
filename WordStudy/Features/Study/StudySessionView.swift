@@ -171,6 +171,13 @@ struct StudySessionView: View {
                     }
                 }
             }
+            if let item = session.current, let lines = session.contextSentences[item.word.lowercased()], !lines.isEmpty {
+                Section("文章中的句子") {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, s in
+                        PairRow(pair: DictEntry.Pair(en: s.en, zh: s.zh))
+                    }
+                }
+            }
             if let e = session.entry {
                 WordDetailSections(entry: e)
             } else if let item = session.current {

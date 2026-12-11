@@ -135,5 +135,5 @@ enum SpellingSetting: Int, CaseIterable, Identifiable {
 }
 
 enum AppSchema {
-    static let models: [any PersistentModel.Type] = [WordCard.self, ReviewRecord.self, StudyPlan.self]
+    static let models: [any PersistentModel.Type] = [WordCard.self, ReviewRecord.self, StudyPlan.self, AIPreset.self, ArticleRecord.self]
 }

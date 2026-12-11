@@ -11,6 +11,8 @@ struct TodayView: View {
     @State private var forecast: [DayCount] = []
     @State private var progress: [String: Int] = [:]
     @State private var session: StudySession?
+    @State private var articleItems: ArticleItems?
+    @AppStorage(Prefs.studyMode) private var mode = 0
 
     private var total: Int { summary.due + summary.newRemaining + summary.notebookNew }
 
@@ -25,6 +27,9 @@ struct TodayView: View {
             .onAppear(perform: refresh)
             .fullScreenCover(item: $session, onDismiss: refresh) { s in
                 StudySessionView(session: s)
+            }
+            .fullScreenCover(item: $articleItems, onDismiss: refresh) { a in
+                ArticleStudyView(items: a.items)
             }
         }
     }
@@ -43,6 +48,12 @@ struct TodayView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
 
+            Picker("学习方式", selection: $mode) {
+                Text("常规").tag(0)
+                Text("文章").tag(1)
+            }
+            .pickerStyle(.segmented)
+
             Button {
                 start()
             } label: {
@@ -56,6 +67,8 @@ struct TodayView: View {
         } footer: {
             if plans.isEmpty {
                 Text("尚未选择词书。在「词书」中添加一本后，每天按计划安排新词。")
+            } else if mode == 1 {
+                Text("文章模式：先由 AI 把今日的单词写成一篇中英对照的文章，读完再背单词。生成文章需要调用 AI 接口。")
             }
         }
     }
@@ -129,8 +142,17 @@ struct TodayView: View {
     private func start() {
         let items = StudyService.buildSession(in: ctx)
         guard !items.isEmpty else { return }
-        session = StudySession(items: items, context: ctx)
+        if mode == 1 {
+            articleItems = ArticleItems(items: items)
+        } else {
+            session = StudySession(items: items, context: ctx)
+        }
     }
+}
+
+struct ArticleItems: Identifiable {
+    let id = UUID()
+    let items: [SessionItem]
 }
 
 extension StudySession: Identifiable {

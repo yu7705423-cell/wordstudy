@@ -28,6 +28,9 @@ final class StudySession {
         didSet { if phase == .front || phase == .spelling { loadCurrent() } }
     }
 
+    /// 文章模式下，每个词在文章里出现的句子（键为小写单词）。
+    let contextSentences: [String: [ArticleContent.Sentence]]
+
     private(set) var reviewedCount = 0
     private(set) var newCount = 0
     private(set) var againCount = 0
@@ -46,8 +49,9 @@ final class StudySession {
         return spellingOverride ?? StudyService.spellingEnabled(for: item, in: ctx)
     }
 
-    init(items: [SessionItem], context: ModelContext) {
+    init(items: [SessionItem], context: ModelContext, contextSentences: [String: [ArticleContent.Sentence]] = [:]) {
         queue = items
+        self.contextSentences = contextSentences
         ctx = context
         scheduler = Scheduler(retention: Prefs.current.double(forKey: Prefs.retention))
         loadCurrent()

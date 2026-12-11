@@ -11,6 +11,10 @@ enum Prefs {
     static let voiceId = "speech.voice"               // 指定的系统语音，空为自动
     static let reminderOn = "reminder.on"
     static let reminderMinutes = "reminder.minutes"   // 一天中的第几分钟
+    static let studyMode = "study.mode"               // 0 常规，1 文章
+    static let articleScope = "article.scope"         // 0 只用新词，1 新词与复习词
+    static let articleBatch = "article.batch"         // 每篇文章最多放几个单词
+    static let articleShowZh = "article.showZh"       // 文章里显示中文翻译
 
     static let defaults: [String: Any] = [
         retention: 0.9,
@@ -22,6 +26,10 @@ enum Prefs {
         voiceId: "",
         reminderOn: false,
         reminderMinutes: 20 * 60,
+        studyMode: 0,
+        articleScope: 0,
+        articleBatch: 20,
+        articleShowZh: true,
     ]
 
     static func register() {

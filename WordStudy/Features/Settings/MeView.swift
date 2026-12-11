@@ -12,8 +12,18 @@ struct MeView: View {
                     } label: {
                         Label("生词本", systemImage: "bookmark")
                     }
+                    NavigationLink {
+                        ArticleHistoryView()
+                    } label: {
+                        Label("文章", systemImage: "doc.richtext")
+                    }
                 }
                 Section("设置") {
+                    NavigationLink {
+                        AIPresetsView()
+                    } label: {
+                        Label("AI 接口", systemImage: "network")
+                    }
                     NavigationLink {
                         StudySettingsView()
                     } label: {
