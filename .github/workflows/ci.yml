@@ -1,0 +1,63 @@
+name: CI
+
+# 每次推送编译并跑单元测试。macOS 机器在私有仓库里按 10 倍计费，所以只在改了代码时跑。
+on:
+  push:
+    paths:
+      - "WordStudy/**"
+      - "WordStudyTests/**"
+      - "project.yml"
+      - "scripts/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 缓存词典源数据
+        uses: actions/cache@v4
+        with:
+          path: .cache/dict-src
+          key: dict-src-${{ hashFiles('scripts/build_dict.py') }}
+
+      - name: 生成词典与工程
+        run: scripts/ci_setup.sh
+
+      - name: Xcode 版本
+        run: xcodebuild -version
+
+      - name: 编译并测试
+        run: |
+          SIM=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          ios=sorted((k for k in d if "iOS" in k), reverse=True)
+          for k in ios:
+              for dev in d[k]:
+                  if dev["name"].startswith("iPhone"):
+                      print(dev["udid"]); sys.exit()
+          ')
+          echo "模拟器 $SIM"
+          xcodebuild test \
+            -project WordStudy.xcodeproj -scheme WordStudy \
+            -destination "id=$SIM" \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            > build.log 2>&1 || status=$?
+          grep -E "error:|warning: .*WordStudy|Test Case|Executed|\*\* " build.log | tail -200 || true
+          exit ${status:-0}
+
+      - name: 上传日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

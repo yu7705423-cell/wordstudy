@@ -9,7 +9,7 @@
 | 项 | 选择 | 理由 |
 |---|---|---|
 | 最低系统 | iOS 17.0 | SwiftData、`@Observable`、新版 `ContentUnavailableView` 都从 17 开始；覆盖 iPhone XS 及以后 |
-| 语言 | Swift 6（严格并发） | |
+| 语言 | Swift 6 编译器，Swift 5 语言模式 | 严格并发检查等以后再开：本地没有 Mac 时只能靠 CI 编译，先求稳 |
 | UI | SwiftUI，全部系统组件 | 需求 R-10.1 |
 | 数据库（用户数据） | SwiftData | 系统自带，和 SwiftUI 直接绑定 |
 | 词典（只读） | SQLite，系统自带 `libsqlite3`，打包进 App | 几十万词条，只读查询，用 SwiftData 不合适 |
@@ -23,7 +23,7 @@
 | 工程 | XcodeGen（`project.yml` 生成 `.xcodeproj`） | `.xcodeproj` 是机器格式，手改容易坏、合并必冲突；`project.yml` 是几十行文本 |
 | 打包上传 | GitHub Actions 的 macOS 机器 + `xcodebuild` + App Store Connect API | 你不一定要有 Mac，见第 8 节 |
 
-**第三方依赖只有一个：`swift-fsrs`。** 其余全部用系统框架。
+**第三方代码依赖只有一个：`swift-fsrs`。** 其余全部用系统框架。数据另有 ECDICT 与 KyleBing 词书。
 
 ---
 
@@ -34,6 +34,7 @@ wordstudy/
 ├── project.yml                 XcodeGen 工程描述
 ├── WordStudy/
 │   ├── App/                    入口、TabView、依赖注入
+│   ├── UI/                     各功能共用的视图（释义卡、朗读按钮）
 │   ├── Features/               按功能分，每个功能一个文件夹
 │   │   ├── Study/              背单词、拼写、学习统计
 │   │   ├── Books/              词书列表、自建词书、生词本
@@ -65,7 +66,7 @@ wordstudy/
 └── CLAUDE.md                   开发硬性规则
 ```
 
-`Features/*` 只能依赖 `Core/*`，`Features` 之间互不依赖；跨功能的跳转（比如「阅读里选的词 → AI 辅助记忆」）通过 App 层的路由传参。
+`Features/*` 只能依赖 `Core/*` 和 `UI/*`，`Features` 之间互不依赖；跨功能的跳转（比如「阅读里选的词 → AI 辅助记忆」）通过 App 层的路由传参。
 
 ---
 
@@ -75,32 +76,23 @@ wordstudy/
 
 | 来源 | 授权 | 用来做什么 |
 |---|---|---|
-| **ECDICT**（skywind3000/ECDICT） | MIT | 查词（音标、中英释义、词形变化）+ 词书（按它的考试标签筛） |
-| KyleBing/english-vocabulary | BSD-3-Clause（仓库授权） | **待你确认**，见第 10 节第 2 问 |
+| **ECDICT**（skywind3000/ECDICT） | MIT | 查词：中英释义、词形变化（studied → study）、考试标签、柯林斯星级 |
+| **KyleBing/english-vocabulary** | BSD-3-Clause | 23 本词书（小学到 GRE）、英美音标、词组、例句 |
 
-ECDICT 每个词带标签：`zk` 中考、`gk` 高考、`cet4`、`cet6`、`ky` 考研、`ielts`、`toefl`、`gre`。
-内置词书就是「标签 = X 的所有词」，按词频排序。
+两份数据的版本钉死在 `scripts/build_dict.py` 里的 commit。
 
 ### 3.2 打包方式
 
-`scripts/build_dict.py` 读 ECDICT 的 CSV，只留「带考试标签」或「词频前 5 万」的词条（约 7–8 万条），
-写成 `dict.sqlite`，预计 20–30 MB，随 App 打包，只读。
+`scripts/build_dict.py`（只用 Python 标准库）下载两份源数据，合并成 `WordStudy/Resources/dict.sqlite`
+（约 6.2 万词条、3.9 万条词形，33 MB，压缩进安装包约 14 MB）。词典文件**不入库**，CI 每次生成（源数据有缓存），
+本地开发先跑一次 `scripts/ci_setup.sh`。
 
-```sql
-CREATE TABLE entry (
-  id INTEGER PRIMARY KEY,
-  word TEXT NOT NULL COLLATE NOCASE,
-  phonetic TEXT, translation TEXT, definition TEXT,
-  pos TEXT, collins INTEGER, oxford INTEGER,
-  tags TEXT, bnc INTEGER, frq INTEGER, exchange TEXT
-);
-CREATE UNIQUE INDEX entry_word ON entry(word);
-CREATE TABLE inflection (form TEXT PRIMARY KEY COLLATE NOCASE, lemma TEXT NOT NULL);  -- studied → study
-CREATE TABLE book (id TEXT PRIMARY KEY, name TEXT, tag TEXT);
-CREATE TABLE book_word (book_id TEXT, entry_id INTEGER, ord INTEGER, PRIMARY KEY(book_id, entry_id));
-```
-
-`inflection` 由 ECDICT 的 `exchange` 字段反推，点词查义时先查原词、查不到再还原成原形。
+| 表 | 内容 |
+|---|---|
+| `entry` | 一个词一行：音标（ECDICT + 英美）、中英释义、词性、标签、词频、`exchange`，以及词书里的释义、词组、例句（JSON） |
+| `inflection` | 变形 → 原形 |
+| `book` / `book_word` | 词书与词书里的词（按原顺序，已去重） |
+| `meta` | 数据版本 |
 
 ### 3.3 用户数据与词典分开
 
@@ -295,12 +287,9 @@ App 不收集任何数据，App Store 隐私问卷全部填「不收集」。AI 
 
 ---
 
-## 10. 待你确认的问题
+## 10. 已确认
 
-1. **Apple 开发者账号**：你已经有了吗？有没有 Mac？没有 Mac 就走 GitHub Actions 打包（第 8 节），需要你把四个 Secrets 填进仓库。
-2. **例句来源**：ECDICT 只有释义、没有例句。KyleBing/english-vocabulary 有例句和词组，仓库是 BSD 授权，
-   但它在 README 里写明是从 kajweb/dict 简化来的，而 kajweb/dict 的内容是从某商业背单词 App 的词书里抓下来的，
-   **原始内容的版权归属说不清**。自己用、只发 TestFlight 风险很低；以后要上架 App Store 就有风险。
-   我的建议：第一版只用 ECDICT（干净的 MIT），例句交给 AI 生成（R-8.7）。你要内置例句的话我再接上。
-3. **试卷格式**：你手上的试卷主要是什么？（四六级 / 考研 / 雅思托福 / 学校的卷子；PDF 是文字版还是扫描版；答案是单独一份还是在末尾）。决定答案表解析要认哪些写法。
-4. **Bundle ID 和 App 名字**：暂定 App 名「WordStudy」、Bundle ID `com.wordstudy.app`，你在 App Store Connect 建好后告诉我真实的。
+1. 有 Apple 开发者账号。打包走 GitHub Actions（`.github/workflows/testflight.yml`），有 Mac 也可以本地打包。
+2. 内置例句：用 KyleBing/english-vocabulary（BSD-3-Clause）。
+3. 试卷都有答案。答案表解析先认常见写法（`1. A`、`1-5 ABCDA`、`(1) C`），认不出的在确认页手动改。
+4. App 名字暂定 WordStudy；Bundle ID 由仓库变量 `BUNDLE_ID` 指定，工程里的 `com.wordstudy.app` 只是本地默认值。

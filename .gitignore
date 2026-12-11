@@ -1,0 +1,10 @@
+.DS_Store
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+.cache/
+WordStudy/Resources/dict.sqlite
+*.ipa
+*.xcarchive
+WordStudy/Info.plist
