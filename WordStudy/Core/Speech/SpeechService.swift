@@ -33,8 +33,10 @@ final class SpeechService: NSObject {
         let u = AVSpeechUtterance(string: t)
         let prefs = Prefs.current
         let voiceId = prefs.string(forKey: Prefs.voiceId) ?? ""
-        let lang = accent ?? prefs.string(forKey: Prefs.accent) ?? "en-US"
-        if !voiceId.isEmpty, let v = AVSpeechSynthesisVoice(identifier: voiceId), accent == nil || v.language == lang {
+        // 含汉字的文字（中英夹杂的句子）用中文语音读
+        let hasHan = t.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) }
+        let lang = hasHan ? "zh-CN" : (accent ?? prefs.string(forKey: Prefs.accent) ?? "en-US")
+        if !hasHan, !voiceId.isEmpty, let v = AVSpeechSynthesisVoice(identifier: voiceId), accent == nil || v.language == lang {
             u.voice = v
         } else {
             u.voice = Self.bestVoice(for: lang)

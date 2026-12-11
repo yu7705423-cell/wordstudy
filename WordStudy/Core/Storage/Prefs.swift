@@ -16,6 +16,10 @@ enum Prefs {
     static let articleBatch = "article.batch"         // 每篇文章最多放几个单词
     static let articleShowZh = "article.showZh"       // 文章里显示中文翻译
     static let articleUncommon = "article.uncommon"   // 文章里随机用不常见的释义
+    static let memoryMode = "memory.mode"             // AI 辅助记忆：0 英文 + 中文对照，1 中英夹杂
+    static let memoryLines = "memory.lines"           // 每段对话几句
+    static let memoryBatch = "memory.batch"           // 每次请求最多几个单词
+    static let memoryUncommon = "memory.uncommon"     // AI 辅助记忆是否随机用不常见释义
 
     static let defaults: [String: Any] = [
         retention: 0.9,
@@ -32,6 +36,10 @@ enum Prefs {
         articleBatch: 20,
         articleShowZh: true,
         articleUncommon: true,
+        memoryMode: 0,
+        memoryLines: 4,
+        memoryBatch: 15,
+        memoryUncommon: false,
     ]
 
     static func register() {

@@ -93,3 +93,14 @@ final class ArticleRecord {
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 }
+
+enum AIPresetStore {
+    /// 当前使用的预设：标为当前的那一套；没有就取第一套填全了的。
+    static func active(_ presets: [AIPreset]) -> AIPreset? {
+        presets.first(where: { $0.isActive && $0.isComplete }) ?? presets.first(where: \.isComplete)
+    }
+
+    static func activate(_ p: AIPreset, in all: [AIPreset]) {
+        for x in all { x.isActive = (x.id == p.id) }
+    }
+}

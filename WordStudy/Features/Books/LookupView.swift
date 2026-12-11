@@ -55,9 +55,12 @@ struct NotebookView: View {
     private var cards: [WordCard]
     @State private var adding = false
     @State private var newWord = ""
+    @State private var selection = Set<String>()
+    @State private var editMode: EditMode = .inactive
+    @State private var memoryWords: WordList?
 
     var body: some View {
-        List {
+        List(selection: $selection) {
             if cards.isEmpty {
                 ContentUnavailableView {
                     Label("生词本为空", systemImage: "bookmark")
@@ -67,7 +70,7 @@ struct NotebookView: View {
                     Button("添加单词") { adding = true }
                 }
             }
-            ForEach(cards) { c in
+            ForEach(cards, id: \.key) { c in
                 NavigationLink {
                     WordLookupPage(word: c.word)
                 } label: {
@@ -83,7 +86,31 @@ struct NotebookView: View {
             }
         }
         .navigationTitle("生词本")
+        .environment(\.editMode, $editMode)
+        .sheet(item: $memoryWords) { list in
+            NavigationStack { MemoryView(words: list.words, sourceTitle: "生词本") }
+        }
         .toolbar {
+            if !cards.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(editMode.isEditing ? "完成" : "选择") {
+                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                        if !editMode.isEditing { selection = [] }
+                    }
+                }
+            }
+            if editMode.isEditing {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button(selection.count == cards.count ? "取消全选" : "全选") {
+                        selection = selection.count == cards.count ? [] : Set(cards.map(\.key))
+                    }
+                    Spacer()
+                    Button("AI 辅助记忆（\(selection.count)）") {
+                        memoryWords = WordList(words: cards.filter { selection.contains($0.key) }.map(\.word))
+                    }
+                    .disabled(selection.isEmpty)
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     adding = true

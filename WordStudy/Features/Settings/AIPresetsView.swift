@@ -75,11 +75,6 @@ struct AIPresetsView: View {
     }
 }
 
-extension AIPresetStore {
-    static func activate(_ p: AIPreset, in all: [AIPreset]) {
-        for x in all { x.isActive = (x.id == p.id) }
-    }
-}
 
 struct AIPresetEditView: View {
     @Bindable var preset: AIPreset

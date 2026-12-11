@@ -44,6 +44,12 @@ final class StudySession {
     private var undoStack: [Snapshot] = []
 
     var current: SessionItem? { position < queue.count ? queue[position] : nil }
+
+    /// 本次已经评过分的单词（去重，按出现顺序）。
+    var studiedWords: [String] {
+        var seen = Set<String>()
+        return queue.prefix(position).map(\.word).filter { seen.insert($0.lowercased()).inserted }
+    }
     var remaining: Int { max(0, queue.count - position) }
     var canUndo: Bool { !undoStack.isEmpty }
     var spellingActive: Bool {

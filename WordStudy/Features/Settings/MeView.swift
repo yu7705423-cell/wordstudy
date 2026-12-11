@@ -17,6 +17,11 @@ struct MeView: View {
                     } label: {
                         Label("文章", systemImage: "doc.richtext")
                     }
+                    NavigationLink {
+                        MemoryHistoryView()
+                    } label: {
+                        Label("AI 辅助记忆", systemImage: "sparkles")
+                    }
                 }
                 Section("设置") {
                     NavigationLink {

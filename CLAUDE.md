@@ -8,8 +8,8 @@
 3. **API Key 只进 Keychain。** 不进 SwiftData、不进 UserDefaults、不进备份文件、不打日志。
 4. **花钱的请求知情、不自动重试。** 每个调 AI 的操作都是用户点了才发；发之前显示这次要调几次；失败只报错，不自动重发、不换接口重发。
 5. **离线功能不碰网络。** 背单词、查词、朗读、PDF 识别、音频都必须离线可用。
-6. **`Features` 之间互不引用**，共用的视图放 `UI`，共用的逻辑放 `Core`。`Core` 不 import SwiftUI。
-   （同一个模块里没有 import 可拦，靠自觉：Features 里的类型只在自己文件夹里用。）
+6. **`Features` 之间只通过入口视图互相打开**（`MemoryView(words:)`、`WordLookupPage(word:)`、`AIPresetsView()` 这一类），
+   不碰别的功能内部的状态与辅助类型。共用的视图放 `UI`，共用的逻辑放 `Core`。`Core` 不 import SwiftUI。
 7. **不手改 `.xcodeproj`。** 工程只由 `project.yml` 生成，`.xcodeproj` 不入库。
 8. **界面文案用中文书面语**，陈述句，不用语气词。
 9. **用户数据与词典分开。** 学习记录按单词文本关联词典，不按词典行号。

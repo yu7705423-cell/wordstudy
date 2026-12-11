@@ -204,9 +204,3 @@ struct ArticleStudyView: View {
     }
 }
 
-enum AIPresetStore {
-    /// 当前使用的预设：标为当前的那一套；没有就取第一套填全了的。
-    static func active(_ presets: [AIPreset]) -> AIPreset? {
-        presets.first(where: { $0.isActive && $0.isComplete }) ?? presets.first(where: \.isComplete)
-    }
-}

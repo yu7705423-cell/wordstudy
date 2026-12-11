@@ -5,6 +5,7 @@ struct StudySessionView: View {
     @State var session: StudySession
     @Environment(\.dismiss) private var dismiss
     @FocusState private var spellingFocused: Bool
+    @State private var memoryWords: WordList?
 
     var body: some View {
         NavigationStack {
@@ -13,6 +14,9 @@ struct StudySessionView: View {
                 .toolbar { toolbar }
         }
         .interactiveDismissDisabled()
+        .sheet(item: $memoryWords) { list in
+            NavigationStack { MemoryView(words: list.words, sourceTitle: "背单词") }
+        }
     }
 
     @ViewBuilder
@@ -245,13 +249,24 @@ struct StudySessionView: View {
             } description: {
                 Text("新学 \(session.newCount) 个，复习 \(session.reviewedCount) 次，其中忘记 \(session.againCount) 次。")
             }
-            Button {
-                dismiss()
-            } label: {
-                Text("完成").frame(maxWidth: .infinity)
+            VStack(spacing: 12) {
+                if !session.studiedWords.isEmpty {
+                    Button {
+                        memoryWords = WordList(words: session.studiedWords)
+                    } label: {
+                        Text("用本次单词生成 AI 辅助记忆").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                }
+                Button {
+                    dismiss()
+                } label: {
+                    Text("完成").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
             .padding()
         }
     }

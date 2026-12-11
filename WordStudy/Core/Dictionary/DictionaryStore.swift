@@ -92,8 +92,21 @@ final class DictionaryStore: @unchecked Sendable {
     }
 
     func lemmaOf(_ word: String) -> String? {
-        query("SELECT lemma FROM inflection WHERE form = ? LIMIT 1", [word]) { $0.text(0) }.first
+        let key = word.lowercased()
+        cacheLock.lock()
+        if let hit = lemmaCache[key] { cacheLock.unlock(); return hit }
+        cacheLock.unlock()
+        let found = query("SELECT lemma FROM inflection WHERE form = ? LIMIT 1", [word]) { $0.text(0) }.first
+        cacheLock.lock()
+        if lemmaCache.count > 20000 { lemmaCache.removeAll() }
+        lemmaCache[key] = .some(found)
+        cacheLock.unlock()
+        return found
     }
+
+    /// 阅读页每个词都要查一次原形，缓存起来。
+    private var lemmaCache: [String: String?] = [:]
+    private let cacheLock = NSLock()
 
     /// 前缀搜索，按词频排序。
     func search(prefix: String, limit: Int = 50) -> [SearchHit] {
