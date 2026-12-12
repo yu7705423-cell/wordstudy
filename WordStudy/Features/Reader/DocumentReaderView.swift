@@ -17,6 +17,7 @@ struct DocumentReaderView: View {
     @State private var markNotebook = true
     @State private var speech = SpeechService.shared
     @State private var toast: String?
+    @State private var showFrequency = false
 
     private var paragraphs: [String] { doc.paragraphs }
     private var notebookKeys: Set<String> { markNotebook ? Set(notebook.map(\.key)) : [] }
@@ -41,6 +42,9 @@ struct DocumentReaderView: View {
         }
         .sheet(item: $memoryWords) { list in
             NavigationStack { MemoryView(words: list.words, sourceTitle: doc.title) }
+        }
+        .navigationDestination(isPresented: $showFrequency) {
+            WordFrequencyView(title: doc.title, paragraphs: paragraphs)
         }
         .onAppear { doc.openedAt = .now }
         .onDisappear { speech.stop() }
@@ -102,6 +106,11 @@ struct DocumentReaderView: View {
             .accessibilityLabel(selecting ? "结束选词" : "选词")
 
             Menu {
+                Button {
+                    showFrequency = true
+                } label: {
+                    Label("词频统计", systemImage: "chart.bar.doc.horizontal")
+                }
                 if doc.fileName != nil {
                     Toggle(isOn: $showOriginal) {
                         Label("显示原文件", systemImage: "doc.richtext")
